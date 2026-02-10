@@ -1,0 +1,17 @@
+spring:
+
+  jpa:
+    hibernate:
+      ddl-auto: create-drop
+    database: postgresql
+    database-platform: org.hibernate.dialect.PostgreSQLDialect
+    show-sql: true
+
+  datasource:
+    url: jdbc:postgresql://localhost:5433/song_db
+    username: postgres
+    password: postgres
+  jackson:
+    default-property-inclusion: non-null
+server:
+  port: 8081
