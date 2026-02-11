@@ -1,7 +1,9 @@
 package com.epam.danylokubota.controllers;
 
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
+import java.util.function.Function;
 import java.util.stream.Collectors;
 
 import org.springframework.http.HttpStatus;
@@ -20,13 +22,29 @@ import com.epam.danylokubota.exceptions.SongNotFoundException;
 @RestControllerAdvice
 public class SongMetadataControllerAdvice {
 
+    private static final List<String> VALIDATORS_PRIORITY = List.of("Pattern", "Size", "NotBlank");
+
     @ExceptionHandler(MethodArgumentNotValidException.class)
     public ResponseEntity<Map<String, Object>> handleValidation(MethodArgumentNotValidException exception) {
-        var details = exception.getBindingResult().getFieldErrors()
+        var collected = exception.getBindingResult().getFieldErrors()
                 .stream()
                 .collect(Collectors.toMap(
                         FieldError::getField,
-                        FieldError::getDefaultMessage));
+                        Function.identity(),
+                        (fe1, fe2) -> {
+                            var priority = VALIDATORS_PRIORITY;
+                            int p1 = priority.indexOf(fe1.getCode());
+                            int p2 = priority.indexOf(fe2.getCode());
+                            if (p1 == -1)
+                                p1 = Integer.MAX_VALUE;
+                            if (p2 == -1)
+                                p2 = Integer.MAX_VALUE;
+                            return p1 <= p2 ? fe1 : fe2;
+                        }));
+
+        var details = collected.entrySet()
+                .stream()
+                .collect(Collectors.toMap(Map.Entry::getKey, e -> e.getValue().getDefaultMessage()));
         var body = new HashMap<String, Object>();
         body.put("errorMessage", "Validation error");
         body.put("errorCode", "400");
