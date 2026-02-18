@@ -1,25 +1,23 @@
 package com.epam.danylokubota.services.clients;
 
-import java.util.List;
-
+import org.springframework.cloud.openfeign.FeignClient;
+import org.springframework.web.bind.annotation.DeleteMapping;
+import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestParam;
-import org.springframework.web.service.annotation.DeleteExchange;
-import org.springframework.web.service.annotation.GetExchange;
-import org.springframework.web.service.annotation.HttpExchange;
-import org.springframework.web.service.annotation.PostExchange;
 
 import com.epam.danylokubota.dtos.SongMetadataDto;
 
-@HttpExchange("${app.client.song-service.url}")
+@FeignClient(value = "song-service", path = "/songs")
 public interface SongServiceClient {
-    @GetExchange("/{id}")
+    @GetMapping("/{id}")
     SongMetadataDto getSongById(@PathVariable Long id);
 
-    @PostExchange
+    @PostMapping
     SongMetadataDto saveMetadata(@RequestBody SongMetadataDto dto);
 
-    @DeleteExchange
+    @DeleteMapping
     void deleteAllById(@RequestParam String id);
 }
