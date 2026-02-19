@@ -30,13 +30,21 @@ services:
       DB_URL: ${RESOURCE_DB_URL}
       DB_USER: ${POSTGRES_USER}
       DB_PASSWORD: ${POSTGRES_PASSWORD}
-      SONG_SERVICE_URL: ${SONG_SERVICE_URL}
+      EUREKA_URL: ${EUREKA_URL}
 
   song-service:
-    build: ./song-service
+    build: ./song-service  
+    deploy:
+      replicas: 2
     ports:
-      - "8081:8081"
+      - "8081-8082:8081"
     environment:
       DB_URL: ${SONG_DB_URL}
       DB_USER: ${POSTGRES_USER}
       DB_PASSWORD: ${POSTGRES_PASSWORD}
+      EUREKA_URL: ${EUREKA_URL}
+
+  eureka:
+    build: ./eureka-server
+    ports:
+      - 8761:8761

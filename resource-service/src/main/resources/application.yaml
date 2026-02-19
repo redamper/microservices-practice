@@ -1,4 +1,6 @@
 spring:
+  application:
+    name: resource-service
   web:
     resources:
       add-mappings: false
@@ -15,7 +17,8 @@ spring:
   jackson:
     default-property-inclusion: non-null
 
-app:
+
+eureka:
   client:
-    song-service:
-      url: ${SONG_SERVICE_URL:http://localhost:8081/songs}
+    serviceUrl:
+      defaultZone: ${EUREKA_URL:http://localhost:8761/eureka}
