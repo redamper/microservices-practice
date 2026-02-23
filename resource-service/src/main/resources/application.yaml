@@ -15,7 +15,28 @@ spring:
   jackson:
     default-property-inclusion: non-null
 
+  cloud:
+    aws:
+      region:
+        static: eu-central-1
+      credentials:
+        access-key: test-key
+        secret-key: test-secret
+      s3:
+        endpoint: ${AWS_ENDPOINT:http://localstack:4566}
+        path-style-access-enabled: true
+      endpoint: ${AWS_ENDPOINT:http://localstack:4566}
+
 app:
   client:
     song-service:
       url: ${SONG_SERVICE_URL:http://localhost:8081/songs}
+
+aws:
+  region: eu-central-1
+  s3:
+    bucket:
+      name: resources-bucket
+  access:
+    keyId: test
+    keyToken: test

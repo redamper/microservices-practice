@@ -31,6 +31,7 @@ services:
       DB_USER: ${POSTGRES_USER}
       DB_PASSWORD: ${POSTGRES_PASSWORD}
       SONG_SERVICE_URL: ${SONG_SERVICE_URL}
+      AWS_ENDPOINT: ${AWS_ENDPOINT}
 
   song-service:
     build: ./song-service
@@ -40,3 +41,16 @@ services:
       DB_URL: ${SONG_DB_URL}
       DB_USER: ${POSTGRES_USER}
       DB_PASSWORD: ${POSTGRES_PASSWORD}
+
+
+  localstack:
+      image: localstack/localstack
+      ports:
+        - "4566:4566"
+      environment:
+        - SERVICES=s3
+      entrypoint: >
+        sh -c "chmod +x /etc/localstack/init/ready.d/init-s3.sh && exec /usr/local/bin/docker-entrypoint.sh"
+      volumes:
+        - "./localstack-init-scripts/s3/s3-init.sh:/etc/localstack/init/ready.d/init-s3.sh"
+        
