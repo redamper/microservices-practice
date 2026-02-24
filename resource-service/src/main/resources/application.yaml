@@ -25,14 +25,25 @@ spring:
         access-key: test-key
         secret-key: test-secret
       s3:
-        endpoint: ${AWS_ENDPOINT:http://localstack:4566}
+        endpoint: ${AWS_ENDPOINT:http://localhost:4566}
         path-style-access-enabled: true
-      endpoint: ${AWS_ENDPOINT:http://localstack:4566}
+      endpoint: ${AWS_ENDPOINT:http://localhost:4566}
+
+  rabbitmq:
+    host: ${RABBIT_MQ_HOST:localhost}
+    port: 5672
+    username: ${RABBIT_MQ_USERNAME:guest}
+    password: ${RABBIT_MQ_PASSWORD:guest}
 
 eureka:
   client:
     serviceUrl:
       defaultZone: ${EUREKA_URL:http://localhost:8761/eureka}
+
+app:
+  rabbitmq:
+    exchange: ${RABBIT_MQ_RESOURCE_EXCHANGE:resources}
+    created-queue: ${RABBIT_MQ_RESOURCE_CREATED_QUEUE:resources.created}
 
 aws:
   region: eu-central-1
