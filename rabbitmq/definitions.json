@@ -1,0 +1,76 @@
+{
+    "rabbit_version": "3.13.7",
+    "rabbitmq_version": "3.13.7",
+    "product_name": "RabbitMQ",
+    "product_version": "3.13.7",
+    "users": [
+        {
+            "name": "admin",
+            "password_hash": "ccWHfM4zRjPEcEUbFtqY9qQDv+Lu9z+/UpdT2KaVEpYCtfBl",
+            "hashing_algorithm": "rabbit_password_hashing_sha256",
+            "tags": [
+                "administrator"
+            ],
+            "limits": {}
+        }
+    ],
+    "vhosts": [
+        {
+            "name": "/",
+            "description": "Default virtual host",
+            "tags": [],
+            "metadata": {
+                "description": "Default virtual host",
+                "tags": []
+            }
+        }
+    ],
+    "permissions": [
+        {
+            "user": "admin",
+            "vhost": "/",
+            "configure": ".*",
+            "write": ".*",
+            "read": ".*"
+        }
+    ],
+    "topic_permissions": [],
+    "parameters": [],
+    "global_parameters": [
+        {
+            "name": "internal_cluster_id",
+            "value": "rabbitmq-cluster-id-DblS2PVqE1RHOtQkVWxeCg"
+        }
+    ],
+    "policies": [],
+    "queues": [
+        {
+            "name": "resources.created",
+            "vhost": "/",
+            "durable": true,
+            "auto_delete": false,
+            "arguments": {}
+        }
+    ],
+    "exchanges": [
+        {
+            "name": "resources",
+            "vhost": "/",
+            "type": "topic",
+            "durable": true,
+            "auto_delete": false,
+            "internal": false,
+            "arguments": {}
+        }
+    ],
+    "bindings": [
+        {
+            "source": "resources",
+            "vhost": "/",
+            "destination": "resources.created",
+            "destination_type": "queue",
+            "routing_key": "resources.created",
+            "arguments": {}
+        }
+    ]
+}

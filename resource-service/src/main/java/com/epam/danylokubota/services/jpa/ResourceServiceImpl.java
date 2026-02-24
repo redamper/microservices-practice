@@ -23,6 +23,7 @@ import com.epam.danylokubota.exceptions.Mp3ParseException;
 import com.epam.danylokubota.exceptions.ResourceNotFoundException;
 import com.epam.danylokubota.models.Resource;
 import com.epam.danylokubota.repositories.ResourceRepository;
+import com.epam.danylokubota.services.ResourceNotificationService;
 import com.epam.danylokubota.services.ResourceService;
 import com.epam.danylokubota.services.SavingService;
 import com.epam.danylokubota.services.clients.SongServiceClient;
@@ -33,18 +34,21 @@ public class ResourceServiceImpl implements ResourceService {
     private static final String MP3_PARSE_EXCEPTION_MESSAGE = "Invalid file format: application/json. Only MP3 files are allowed";
     private static final String ID_VALIDATION_MESSAGE_GET = "Invalid value '%s' for ID. Must be a positive integer";
     private static final String ID_VALIDATION_MESSAGE_DELETE = "Invalid ID format: '%s'. Only positive integers are allowed";
+
     private final ResourceRepository resourceRepository;
     private final SongServiceClient songServiceClient;
     private final SavingService savingService;
+    private final ResourceNotificationService notificationService;
 
     private final Mp3Parser parser = new Mp3Parser();
     private final Tika tika = new Tika();
 
     public ResourceServiceImpl(ResourceRepository resourceRepository, SongServiceClient songServiceClient,
-            SavingService savingService) {
+            SavingService savingService, ResourceNotificationService notificationService) {
         this.resourceRepository = resourceRepository;
         this.songServiceClient = songServiceClient;
         this.savingService = savingService;
+        this.notificationService = notificationService;
     }
 
     @Override
@@ -98,29 +102,43 @@ public class ResourceServiceImpl implements ResourceService {
     @Override
     public ResourceDto saveResource(byte[] resourceData) {
         var entity = new Resource();
-
-        Metadata metadata = new Metadata();
-        try {
-            if (!isMp3(resourceData)) {
-                throw new Mp3ParseException(MP3_PARSE_EXCEPTION_MESSAGE);
-            }
-            BodyContentHandler handler = new BodyContentHandler();
-            ParseContext pcontext = new ParseContext();
-            ByteArrayInputStream stream = new ByteArrayInputStream(resourceData);
-            parser.parse(stream, handler, metadata, pcontext);
-
-            var resourceName = UUID.randomUUID().toString();
-            entity.setResourceName(savingService.saveFile(resourceData, resourceName));
-        } catch (IOException | SAXException | TikaException e) {
-            throw new Mp3ParseException(MP3_PARSE_EXCEPTION_MESSAGE);
-        }
+        var resourceName = UUID.randomUUID().toString();
+        entity.setResourceName(savingService.saveFile(resourceData, resourceName));
 
         var savedEntity = resourceRepository.save(entity);
 
-        songServiceClient.saveMetadata(builMetadataDto(savedEntity.getId(), metadata));
+        var dto = new ResourceDto(savedEntity.getId(), null);
+        notificationService.notifyResourceCreated(dto);
 
-        return new ResourceDto(savedEntity.getId(), null);
+        return dto;
     }
+
+    // @Override
+    // public ResourceDto saveResource(byte[] resourceData) {
+    //     var entity = new Resource();
+
+    //     Metadata metadata = new Metadata();
+    //     try {
+    //         if (!isMp3(resourceData)) {
+    //             throw new Mp3ParseException(MP3_PARSE_EXCEPTION_MESSAGE);
+    //         }
+    //         BodyContentHandler handler = new BodyContentHandler();
+    //         ParseContext pcontext = new ParseContext();
+    //         ByteArrayInputStream stream = new ByteArrayInputStream(resourceData);
+    //         parser.parse(stream, handler, metadata, pcontext);
+
+    //         var resourceName = UUID.randomUUID().toString();
+    //         entity.setResourceName(savingService.saveFile(resourceData, resourceName));
+    //     } catch (IOException | SAXException | TikaException e) {
+    //         throw new Mp3ParseException(MP3_PARSE_EXCEPTION_MESSAGE);
+    //     }
+
+    //     var savedEntity = resourceRepository.save(entity);
+
+    //     songServiceClient.saveMetadata(builMetadataDto(savedEntity.getId(), metadata));
+
+    //     return new ResourceDto(savedEntity.getId(), null);
+    // }
 
     private boolean isMp3(byte[] data) {
         try {
