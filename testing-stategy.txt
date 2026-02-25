@@ -1,0 +1,11 @@
+Testing Strategy: Lean Pyramid Approach
+
+This strategy prioritizes a 70/20/10 distribution to maximize speed and stability without the maintenance burden of 100% E2E coverage.
+
+Unit Tests (70%): High-density coverage (80%+) of business logic. Fast, isolated, and mock-heavy to catch bugs at the source.
+
+Integration & Component Tests (20%): Validates service-to-database interactions and UI component states using ephemeral environments (e.g., Docker).
+
+Contract Tests: Targeted "handshake" validation between API consumers and providers to prevent breaking changes in microservices.
+
+End-to-End Tests (10%): Critical-path only (Login, Checkout). Verifies the full stack from a user’s perspective in a staging environment.
