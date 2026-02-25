@@ -20,8 +20,7 @@ public class Resource {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    @Lob
-    @Column(name = "audio_data")
-    private byte[] songData;
+    @Column
+    private String resourceName;
 
 }

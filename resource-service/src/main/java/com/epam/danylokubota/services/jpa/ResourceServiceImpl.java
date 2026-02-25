@@ -1,13 +1,12 @@
 package com.epam.danylokubota.services.jpa;
 
 import java.io.ByteArrayInputStream;
-import java.io.FileInputStream;
 import java.io.IOException;
 import java.time.Duration;
 import java.util.Arrays;
 import java.util.HashMap;
-import java.util.List;
 import java.util.Map;
+import java.util.UUID;
 
 import org.apache.tika.exception.TikaException;
 import org.apache.tika.metadata.Metadata;
@@ -15,9 +14,7 @@ import org.apache.tika.parser.ParseContext;
 import org.apache.tika.parser.mp3.Mp3Parser;
 import org.apache.tika.sax.BodyContentHandler;
 import org.apache.tika.Tika;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
-import org.springframework.web.multipart.MultipartFile;
 import org.xml.sax.SAXException;
 
 import com.epam.danylokubota.dtos.ResourceDto;
@@ -27,6 +24,7 @@ import com.epam.danylokubota.exceptions.ResourceNotFoundException;
 import com.epam.danylokubota.models.Resource;
 import com.epam.danylokubota.repositories.ResourceRepository;
 import com.epam.danylokubota.services.ResourceService;
+import com.epam.danylokubota.services.SavingService;
 import com.epam.danylokubota.services.clients.SongServiceClient;
 
 @Service
@@ -37,35 +35,16 @@ public class ResourceServiceImpl implements ResourceService {
     private static final String ID_VALIDATION_MESSAGE_DELETE = "Invalid ID format: '%s'. Only positive integers are allowed";
     private final ResourceRepository resourceRepository;
     private final SongServiceClient songServiceClient;
+    private final SavingService savingService;
 
     private final Mp3Parser parser = new Mp3Parser();
     private final Tika tika = new Tika();
 
-    public ResourceServiceImpl(@Autowired ResourceRepository resourceRepository, SongServiceClient songServiceClient) {
+    public ResourceServiceImpl(ResourceRepository resourceRepository, SongServiceClient songServiceClient,
+            SavingService savingService) {
         this.resourceRepository = resourceRepository;
         this.songServiceClient = songServiceClient;
-    }
-
-    @Override
-    public ResourceDto saveResource(MultipartFile resourceData) {
-        var entity = new Resource();
-
-        Metadata metadata = new Metadata();
-        try {
-            BodyContentHandler handler = new BodyContentHandler();
-            ParseContext pcontext = new ParseContext();
-            parser.parse(resourceData.getInputStream(), handler, metadata, pcontext);
-
-            entity.setSongData(resourceData.getBytes());
-        } catch (IOException | SAXException | TikaException e) {
-            throw new Mp3ParseException(e);
-        }
-
-        var savedEntity = resourceRepository.save(entity);
-
-        songServiceClient.saveMetadata(builMetadataDto(savedEntity.getId(), metadata));
-
-        return new ResourceDto(savedEntity.getId(), null);
+        this.savingService = savingService;
     }
 
     @Override
@@ -78,7 +57,7 @@ public class ResourceServiceImpl implements ResourceService {
         var entity = resourceRepository.findById(id)
                 .orElse(null);
 
-        return new ResourceDto(entity.getId(), entity.getSongData());
+        return new ResourceDto(entity.getId(), savingService.getFile(entity.getResourceName()));
     }
 
     @Override
@@ -130,7 +109,8 @@ public class ResourceServiceImpl implements ResourceService {
             ByteArrayInputStream stream = new ByteArrayInputStream(resourceData);
             parser.parse(stream, handler, metadata, pcontext);
 
-            entity.setSongData(resourceData);
+            var resourceName = UUID.randomUUID().toString();
+            entity.setResourceName(savingService.saveFile(resourceData, resourceName));
         } catch (IOException | SAXException | TikaException e) {
             throw new Mp3ParseException(MP3_PARSE_EXCEPTION_MESSAGE);
         }

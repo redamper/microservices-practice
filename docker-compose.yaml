@@ -31,9 +31,10 @@ services:
       DB_USER: ${POSTGRES_USER}
       DB_PASSWORD: ${POSTGRES_PASSWORD}
       EUREKA_URL: ${EUREKA_URL}
+      AWS_ENDPOINT: ${AWS_ENDPOINT}
 
   song-service:
-    build: ./song-service  
+    build: ./song-service
     deploy:
       replicas: 2
     ports:
@@ -48,3 +49,15 @@ services:
     build: ./eureka-server
     ports:
       - 8761:8761
+
+
+  localstack:
+      image: localstack/localstack
+      ports:
+        - "4566:4566"
+      environment:
+        - SERVICES=s3
+      entrypoint: >
+        sh -c "chmod +x /etc/localstack/init/ready.d/init-s3.sh && exec /usr/local/bin/docker-entrypoint.sh"
+      volumes:
+        - "./localstack-init-scripts/s3/s3-init.sh:/etc/localstack/init/ready.d/init-s3.sh"
