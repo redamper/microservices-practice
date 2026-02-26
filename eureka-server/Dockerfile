@@ -13,7 +13,8 @@ FROM eclipse-temurin:21-jre-alpine AS run
 WORKDIR /eureka-server
 
 COPY --from=build /eureka-server/target/*.jar eureka-server.jar
-EXPOSE 8080
+# application.yaml configures server.port=8761
+EXPOSE 8761
 CMD ["java", "-jar", "eureka-server.jar"]
 
 

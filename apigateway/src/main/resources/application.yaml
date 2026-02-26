@@ -1,0 +1,28 @@
+spring:
+  application:
+    name: apigateway
+  cloud:
+    gateway:
+      server:
+        webmvc:
+          routes:
+          - id: songService
+            uri: lb://SONG-SERVICE
+            predicates:
+            - Path=/songs/**
+          - id: resourceService
+            uri: lb://RESOURCE-SERVICE
+            predicates:
+            - Path=/resources/**
+          - id: notFound
+            uri: no://op
+            predicates:
+            - Path=/**
+
+server:
+  port: 8085
+
+eureka:
+  client:
+    serviceUrl:
+      defaultZone: ${EUREKA_URL:http://localhost:8761/eureka}
