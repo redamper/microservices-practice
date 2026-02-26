@@ -1,3 +1,5 @@
+version: '3.8'
+
 services:
   resource-db:
     image: postgres:18-alpine
@@ -24,6 +26,8 @@ services:
 
   resource-service:
     build: ./resource-service
+    depends_on: 
+      - eureka
     deploy:
       resources:
         limits:
@@ -44,6 +48,8 @@ services:
 
   resource-processing-service:
     build: ./resource-processing-service
+    depends_on: 
+      - eureka
     deploy:
       resources:
         limits:
@@ -60,8 +66,9 @@ services:
 
   song-service:
     build: ./song-service
+    depends_on: 
+      - eureka
     deploy:
-      replicas: 2
       resources:
         limits:
           memory: 512M
@@ -73,13 +80,35 @@ services:
       DB_PASSWORD: ${POSTGRES_PASSWORD}
       EUREKA_URL: ${EUREKA_URL}
 
+  apigateway:
+    build: ./apigateway
+    depends_on: 
+      - eureka
+    deploy:
+      resources:
+        limits:
+          memory: 512M
+    ports:
+      - "8085:8085"
+    environment:
+      EUREKA_URL: ${EUREKA_URL}
+
+
   eureka:
     build: ./eureka-server
+    deploy:
+      resources:
+        limits:
+          memory: 512M
     ports:
       - 8761:8761
 
 
   localstack:
+      deploy:
+        resources:
+          limits:
+            memory: 1g
       image: localstack/localstack
       ports:
         - "4566:4566"
