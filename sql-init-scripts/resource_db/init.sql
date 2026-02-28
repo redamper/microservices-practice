@@ -1,4 +1,5 @@
 CREATE TABLE RESOURCE (
     id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
-    resource_name VARCHAR(36)
+    resource_name VARCHAR(36),
+    storage_type VARCHAR(10)
 )

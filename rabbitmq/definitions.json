@@ -50,6 +50,13 @@
             "durable": true,
             "auto_delete": false,
             "arguments": {}
+        },
+        {
+            "name": "resources.processed",
+            "vhost": "/",
+            "durable": true,
+            "auto_delete": false,
+            "arguments": {}
         }
     ],
     "exchanges": [
@@ -70,6 +77,14 @@
             "destination": "resources.created",
             "destination_type": "queue",
             "routing_key": "resources.created",
+            "arguments": {}
+        },
+        {
+            "source": "resources",
+            "vhost": "/",
+            "destination": "resources.processed",
+            "destination_type": "queue",
+            "routing_key": "resources.processed",
             "arguments": {}
         }
     ]

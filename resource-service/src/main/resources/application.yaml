@@ -18,6 +18,9 @@ spring:
     default-property-inclusion: non-null
 
   cloud:
+    openfeign:
+      circuitbreaker:
+        enabled: true
     aws:
       region:
         static: eu-central-1
@@ -44,6 +47,9 @@ app:
   rabbitmq:
     exchange: ${RABBIT_MQ_RESOURCE_EXCHANGE:resources}
     created-queue: ${RABBIT_MQ_RESOURCE_CREATED_QUEUE:resources.created}
+  circuitbreaker:
+    fallback-s3-bucket-name-prod: ${FALLBACK_S3_BUCKET_NAME:resources-bucket}
+    fallback-s3-bucket-name-stage: ${FALLBACK_S3_BUCKET_NAME_STAGE:resources-bucket-stage}
 
 aws:
   region: eu-central-1
@@ -53,3 +59,15 @@ aws:
   access:
     keyId: test
     keyToken: test
+
+resilience4j:
+  circuitbreaker:
+    instances:
+      storage-service:
+        registerHealthIndicator: true
+        slidingWindowSize: 10
+        permittedNumberOfCallsInHalfOpenState: 3
+        slidingWindowType: COUNT_BASED
+        minimumNumberOfCalls: 5
+        waitDurationInOpenState: 10s
+        failureRateThreshold: 50

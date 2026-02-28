@@ -1,0 +1,38 @@
+spring:
+  application:
+    name: storage-service
+  web:
+    resources:
+      add-mappings: false
+  jpa:
+    hibernate:
+      ddl-auto: none
+    database: postgresql
+    database-platform: org.hibernate.dialect.PostgreSQLDialect
+    show-sql: true
+  datasource:
+    url: ${DB_URL:jdbc:postgresql://localhost:5434/storage_db}
+    username: ${POSTGRES_USER:postgres}
+    password: ${POSTGRES_PASSWORD:postgres}
+  jackson:
+    default-property-inclusion: non-null
+
+server:
+  port: 8086
+
+  rabbitmq:
+    host: ${RABBIT_MQ_HOST:localhost}
+    port: 5672
+    username: ${RABBIT_MQ_USERNAME:guest}
+    password: ${RABBIT_MQ_PASSWORD:guest}
+
+eureka:
+  client:
+    serviceUrl:
+      defaultZone: ${EUREKA_URL:http://localhost:8761/eureka}
+
+app:
+  rabbitmq:
+    exchange: ${RABBIT_MQ_RESOURCE_EXCHANGE:resources}
+    created-queue: ${RABBIT_MQ_RESOURCE_CREATED_QUEUE:resources.created}
+    processed-queue: ${RABBIT_MQ_RESOURCE_CREATED_QUEUE:resources.processed}
