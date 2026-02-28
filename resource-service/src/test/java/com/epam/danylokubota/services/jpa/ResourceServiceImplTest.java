@@ -1,11 +1,22 @@
 package com.epam.danylokubota.services.jpa;
 
-import static org.junit.jupiter.api.Assertions.*;
-import static org.mockito.Mockito.*;
+import static org.junit.jupiter.api.Assertions.assertArrayEquals;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.times;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
 
 import java.util.List;
-import java.util.Map;
 import java.util.Optional;
+
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 
 import com.epam.danylokubota.dtos.ResourceDto;
 import com.epam.danylokubota.exceptions.ResourceNotFoundException;
@@ -14,16 +25,13 @@ import com.epam.danylokubota.repositories.ResourceRepository;
 import com.epam.danylokubota.services.ResourceNotificationService;
 import com.epam.danylokubota.services.SavingService;
 import com.epam.danylokubota.services.clients.SongServiceClient;
-
-import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.Test;
-import org.mockito.ArgumentCaptor;
-import org.mockito.Mockito;
+import com.epam.danylokubota.services.clients.StorageServiceClient;
 
 class ResourceServiceImplTest {
 
     private ResourceRepository repository;
     private SongServiceClient songClient;
+    private StorageServiceClient storageServiceClient;
     private SavingService savingService;
     private ResourceNotificationService notificationService;
     private ResourceServiceImpl service;
@@ -32,10 +40,11 @@ class ResourceServiceImplTest {
     void setUp() {
         repository = mock(ResourceRepository.class);
         songClient = mock(SongServiceClient.class);
+        storageServiceClient = mock(StorageServiceClient.class);
         savingService = mock(SavingService.class);
         notificationService = mock(ResourceNotificationService.class);
 
-        service = new ResourceServiceImpl(repository, songClient, savingService, notificationService);
+        service = new ResourceServiceImpl(repository, songClient, savingService, notificationService, storageServiceClient);
     }
 
     @Test

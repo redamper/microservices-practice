@@ -1,25 +1,18 @@
 package com.epam.danylokubota.services.jpa;
 
-import java.io.ByteArrayInputStream;
-import java.io.IOException;
 import java.time.Duration;
 import java.util.Arrays;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.UUID;
 
-import org.apache.tika.exception.TikaException;
-import org.apache.tika.metadata.Metadata;
-import org.apache.tika.parser.ParseContext;
-import org.apache.tika.parser.mp3.Mp3Parser;
-import org.apache.tika.sax.BodyContentHandler;
 import org.apache.tika.Tika;
+import org.apache.tika.metadata.Metadata;
+import org.apache.tika.parser.mp3.Mp3Parser;
 import org.springframework.stereotype.Service;
-import org.xml.sax.SAXException;
 
 import com.epam.danylokubota.dtos.ResourceDto;
 import com.epam.danylokubota.dtos.SongMetadataDto;
-import com.epam.danylokubota.exceptions.Mp3ParseException;
 import com.epam.danylokubota.exceptions.ResourceNotFoundException;
 import com.epam.danylokubota.models.Resource;
 import com.epam.danylokubota.repositories.ResourceRepository;
@@ -27,8 +20,13 @@ import com.epam.danylokubota.services.ResourceNotificationService;
 import com.epam.danylokubota.services.ResourceService;
 import com.epam.danylokubota.services.SavingService;
 import com.epam.danylokubota.services.clients.SongServiceClient;
+import com.epam.danylokubota.services.clients.StorageServiceClient;
+import com.epam.danylokubota.utils.StorageType;
+
+import lombok.AllArgsConstructor;
 
 @Service
+@AllArgsConstructor
 public class ResourceServiceImpl implements ResourceService {
 
     private static final String MP3_PARSE_EXCEPTION_MESSAGE = "Invalid file format: application/json. Only MP3 files are allowed";
@@ -39,17 +37,10 @@ public class ResourceServiceImpl implements ResourceService {
     private final SongServiceClient songServiceClient;
     private final SavingService savingService;
     private final ResourceNotificationService notificationService;
+    private final StorageServiceClient storageServiceClient;
 
     private final Mp3Parser parser = new Mp3Parser();
     private final Tika tika = new Tika();
-
-    public ResourceServiceImpl(ResourceRepository resourceRepository, SongServiceClient songServiceClient,
-            SavingService savingService, ResourceNotificationService notificationService) {
-        this.resourceRepository = resourceRepository;
-        this.songServiceClient = songServiceClient;
-        this.savingService = savingService;
-        this.notificationService = notificationService;
-    }
 
     @Override
     public ResourceDto getById(String idStr) {
@@ -60,8 +51,14 @@ public class ResourceServiceImpl implements ResourceService {
         }
         var entity = resourceRepository.findById(id)
                 .orElse(null);
+        var bucketName = storageServiceClient.getAll().stream()
+                .filter(storage -> entity.getStorageType().equals(storage.storageType()))
+                .findAny()
+                .map(dto -> dto.bucket())
+                .orElse(null);
 
-        return new ResourceDto(entity.getId(), savingService.getFile(entity.getResourceName()));
+        return new ResourceDto(entity.getId(), entity.getResourceName(),
+                savingService.getFile(entity.getResourceName(), bucketName));
     }
 
     @Override
@@ -103,11 +100,15 @@ public class ResourceServiceImpl implements ResourceService {
     public ResourceDto saveResource(byte[] resourceData) {
         var entity = new Resource();
         var resourceName = UUID.randomUUID().toString();
-        entity.setResourceName(savingService.saveFile(resourceData, resourceName));
+        var storageData = storageServiceClient.getAll().stream()
+                .filter(storage -> StorageType.STAGING.equals(storage.storageType()))
+                .findAny()
+                .orElse(null);
+        entity.setResourceName(savingService.saveFile(resourceData, storageData.bucket(), resourceName));
 
         var savedEntity = resourceRepository.save(entity);
 
-        var dto = new ResourceDto(savedEntity.getId(), null);
+        var dto = new ResourceDto(savedEntity.getId(), resourceName, null);
         notificationService.notifyResourceCreated(dto);
 
         return dto;
@@ -115,29 +116,30 @@ public class ResourceServiceImpl implements ResourceService {
 
     // @Override
     // public ResourceDto saveResource(byte[] resourceData) {
-    //     var entity = new Resource();
+    // var entity = new Resource();
 
-    //     Metadata metadata = new Metadata();
-    //     try {
-    //         if (!isMp3(resourceData)) {
-    //             throw new Mp3ParseException(MP3_PARSE_EXCEPTION_MESSAGE);
-    //         }
-    //         BodyContentHandler handler = new BodyContentHandler();
-    //         ParseContext pcontext = new ParseContext();
-    //         ByteArrayInputStream stream = new ByteArrayInputStream(resourceData);
-    //         parser.parse(stream, handler, metadata, pcontext);
+    // Metadata metadata = new Metadata();
+    // try {
+    // if (!isMp3(resourceData)) {
+    // throw new Mp3ParseException(MP3_PARSE_EXCEPTION_MESSAGE);
+    // }
+    // BodyContentHandler handler = new BodyContentHandler();
+    // ParseContext pcontext = new ParseContext();
+    // ByteArrayInputStream stream = new ByteArrayInputStream(resourceData);
+    // parser.parse(stream, handler, metadata, pcontext);
 
-    //         var resourceName = UUID.randomUUID().toString();
-    //         entity.setResourceName(savingService.saveFile(resourceData, resourceName));
-    //     } catch (IOException | SAXException | TikaException e) {
-    //         throw new Mp3ParseException(MP3_PARSE_EXCEPTION_MESSAGE);
-    //     }
+    // var resourceName = UUID.randomUUID().toString();
+    // entity.setResourceName(savingService.saveFile(resourceData, resourceName));
+    // } catch (IOException | SAXException | TikaException e) {
+    // throw new Mp3ParseException(MP3_PARSE_EXCEPTION_MESSAGE);
+    // }
 
-    //     var savedEntity = resourceRepository.save(entity);
+    // var savedEntity = resourceRepository.save(entity);
 
-    //     songServiceClient.saveMetadata(builMetadataDto(savedEntity.getId(), metadata));
+    // songServiceClient.saveMetadata(builMetadataDto(savedEntity.getId(),
+    // metadata));
 
-    //     return new ResourceDto(savedEntity.getId(), null);
+    // return new ResourceDto(savedEntity.getId(), null);
     // }
 
     private boolean isMp3(byte[] data) {
@@ -161,5 +163,10 @@ public class ResourceServiceImpl implements ResourceService {
             throw new IllegalArgumentException(
                     String.format(errorMessage, idStr));
         }
+    }
+
+    @Override
+    public Resource saveResource(Resource resource) {
+        return resourceRepository.save(resource);
     }
 }

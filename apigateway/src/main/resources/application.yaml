@@ -14,6 +14,10 @@ spring:
             uri: lb://RESOURCE-SERVICE
             predicates:
             - Path=/resources/**
+          - id: storageService
+            uri: lb://STORAGE-SERVICE
+            predicates:
+            - Path=/storages/**
           - id: notFound
             uri: no://op
             predicates:

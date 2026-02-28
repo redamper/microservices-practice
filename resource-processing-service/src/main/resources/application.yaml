@@ -16,3 +16,10 @@ eureka:
     serviceUrl:
       defaultZone: ${EUREKA_URL:http://localhost:8761/eureka}
 
+app:
+  rabbitmq:
+    exchange: ${RABBIT_MQ_RESOURCE_EXCHANGE:resources}
+    created-queue: ${RABBIT_MQ_RESOURCE_CREATED_QUEUE:resources.created}
+    processed-queue: ${RABBIT_MQ_RESOURCE_PROCESSED_QUEUE:resources.processed}
+
+
